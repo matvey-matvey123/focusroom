@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusRoom — помодоро, задачи и статистика</title>
+  <meta name="description" content="FocusRoom: помодоро-таймер, список задач и статистика фокуса. Работает в браузере без аккаунта и сервера, данные хранятся только у вас.">
+  <meta name="color-scheme" content="dark light">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">◐</span>
+        <span>FocusRoom</span>
+      </a>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="soundBtn" type="button" aria-label="Звук" aria-pressed="true" title="Звук">🔊</button>
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="Тема" title="Тема">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap layout" id="top">
+
+    <!-- ===================== ТАЙМЕР ===================== -->
+    <section class="panel timer-panel" id="timerPanel" data-mode="focus">
+      <div class="mode-switch" role="group" aria-label="Режим таймера">
+        <button class="mode-btn is-active" type="button" data-mode="focus">Фокус</button>
+        <button class="mode-btn" type="button" data-mode="short">Перерыв</button>
+        <button class="mode-btn" type="button" data-mode="long">Длинный</button>
+      </div>
+
+      <div class="ring">
+        <svg viewBox="0 0 260 260" aria-hidden="true">
+          <circle class="ring-track" cx="130" cy="130" r="118"></circle>
+          <circle class="ring-progress" id="ringProgress" cx="130" cy="130" r="118"></circle>
+        </svg>
+        <div class="ring-center">
+          <div class="time" id="timeDisplay">25:00</div>
+          <div class="mode-label" id="modeLabel">Фокус</div>
+          <div class="round-dots" id="roundDots" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="timer-controls">
+        <button class="btn primary big" id="startBtn" type="button">Старт</button>
+        <button class="btn ghost" id="resetBtn" type="button">Сброс</button>
+        <button class="btn ghost" id="skipBtn" type="button">Пропустить</button>
+      </div>
+
+      <p class="round-info" id="roundInfo">Завершено помодоро: 0</p>
+
+      <div class="active-task" id="activeTaskBar">
+        <span class="muted">Выберите задачу, чтобы считать по ней помодоро.</span>
+      </div>
+
+      <p class="hint">Пробел — старт/пауза · R — сброс · S — пропустить</p>
+    </section>
+
+    <!-- ===================== ЗАДАЧИ ===================== -->
+    <section class="panel tasks-panel">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Задачи</span>
+          <h2>Что делаем сегодня</h2>
+        </div>
+        <span class="counter" id="taskCount">0 / 0 готово</span>
+      </div>
+
+      <form class="task-form" id="taskForm" autocomplete="off">
+        <input class="input" id="taskInput" type="text" maxlength="140" placeholder="Например: дочитать главу" aria-label="Новая задача">
+        <button class="btn primary" type="submit">Добавить</button>
+      </form>
+
+      <div class="task-filters" id="taskFilters" role="group" aria-label="Фильтр задач">
+        <button class="chip is-active" type="button" data-filter="all">Все</button>
+        <button class="chip" type="button" data-filter="active">Активные</button>
+        <button class="chip" type="button" data-filter="done">Готовые</button>
+      </div>
+
+      <ul class="task-list" id="taskList"></ul>
+      <p class="empty" id="taskEmpty">Пока нет задач. Добавьте первую и запустите фокус.</p>
+
+      <p class="hint">Клик по названию задачи — выбрать её для таймера. Клик по кружку — отметить выполненной.</p>
+    </section>
+
+    <!-- ===================== СТАТИСТИКА ===================== -->
+    <section class="panel span-2">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Статистика</span>
+          <h2>Фокус за неделю</h2>
+        </div>
+        <span class="muted" id="statsNote">Считаются только завершённые сессии фокуса.</span>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat">
+          <span class="stat-value" id="statTodayMin">0</span>
+          <span class="stat-label">минут сегодня</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="statTodayPomos">0</span>
+          <span class="stat-label">помидоро сегодня</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="statStreak">0</span>
+          <span class="stat-label">дней подряд</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="statTotal">0</span>
+          <span class="stat-label">минут всего</span>
+        </div>
+      </div>
+
+      <div class="chart" id="chart" aria-label="Минуты фокуса за последние 7 дней"></div>
+    </section>
+
+    <!-- ===================== НАСТРОЙКИ ===================== -->
+    <section class="panel span-2">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Настройки</span>
+          <h2>Длительность и поведение</h2>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <label class="field">
+          <span>Фокус, мин</span>
+          <input class="input" id="setFocus" type="number" min="1" max="120" step="1">
+        </label>
+        <label class="field">
+          <span>Короткий перерыв, мин</span>
+          <input class="input" id="setShort" type="number" min="1" max="60" step="1">
+        </label>
+        <label class="field">
+          <span>Длинный перерыв, мин</span>
+          <input class="input" id="setLong" type="number" min="1" max="120" step="1">
+        </label>
+        <label class="field">
+          <span>Длинный перерыв каждые N</span>
+          <input class="input" id="setLongEvery" type="number" min="2" max="8" step="1">
+        </label>
+        <label class="check">
+          <input id="setAuto" type="checkbox">
+          <span>Автостарт следующего этапа</span>
+        </label>
+      </div>
+
+      <div class="settings-actions">
+        <span class="hint">Настройки и прогресс хранятся только в этом браузере.</span>
+        <button class="btn danger" id="resetDataBtn" type="button">Сбросить данные</button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="wrap footer">
+    <p>FocusRoom · помодоро-таймер без аккаунта и сервера · данные в <code>localStorage</code> этого браузера</p>
+  </footer>
+
+  <noscript><p class="wrap">Для работы таймера нужен включённый JavaScript.</p></noscript>
+
+</body>
+</html>
